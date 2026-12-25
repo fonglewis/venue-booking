@@ -4,6 +4,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta charset="utf-8">
 <title>匠愛家園場地預訂系統</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f1ecf7">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="匠愛預訂">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -81,6 +88,19 @@ table.board{width:100%;border-collapse:separate;border-spacing:4px;min-width:620
 .tag.ok{color:light-dark(#1d7a3a,#7fd69a)}
 .legend{font-size:13px;color:var(--mut);margin-top:10px}
 </style>
+<style>
+.inst{background:var(--soft);border-bottom:1px solid var(--line);padding:10px max(4vw,16px)}
+.inst-in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:15px}
+.inst-in img{width:36px;height:36px;border-radius:9px}
+.inst-in span{flex:1;min-width:200px}
+.inst[hidden]{display:none}
+</style>
+<div class="inst" id="inst" hidden><div class="inst-in">
+  <img src="icon-192.png" alt="">
+  <span id="instTxt"></span>
+  <button class="btn pri" id="instBtn" hidden>安裝 App</button>
+  <button class="btn" id="instNo">不用了</button>
+</div></div>
 <main class="main">
   <p class="notice" id="notice">連線中…</p>
   <section aria-label="場地時刻板">
@@ -354,6 +374,19 @@ document.addEventListener('keydown',ev=>{const f=ev.target.dataset&&ev.target.da
 $('date').addEventListener('change',e=>{if(e.target.value)setDate(e.target.value)});
 
 $('date').value=date;render();load();
+{
+  const standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+  let dismissed=false;try{dismissed=localStorage.getItem('vb-inst-no')==='1'}catch(e){}
+  const bar=$('inst'),txt=$('instTxt'),btn=$('instBtn');let evt=null;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(!standalone&&!dismissed){
+    if(ios){txt.textContent='把預訂系統放到主畫面：在 Safari 按下方或上方的「分享」圖示，再選「加入主畫面」。';bar.hidden=false}
+    addEventListener('beforeinstallprompt',e=>{e.preventDefault();evt=e;txt.textContent='把預訂系統安裝成手機／電腦上的 App，以後一按圖示就打開。';btn.hidden=false;bar.hidden=false});
+  }
+  btn.addEventListener('click',async()=>{if(!evt)return;evt.prompt();try{await evt.userChoice}catch(e){}evt=null;bar.hidden=true});
+  $('instNo').addEventListener('click',()=>{bar.hidden=true;try{localStorage.setItem('vb-inst-no','1')}catch(e){}});
+  addEventListener('appinstalled',()=>{bar.hidden=true});
+}
 setInterval(()=>{if(!document.hidden&&!busy)load(true)},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(true)});
 }
