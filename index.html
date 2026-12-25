@@ -85,7 +85,6 @@ table.board{width:100%;border-collapse:separate;border-spacing:4px;min-width:620
 .cell.bk.on{outline:3px solid var(--acc)}
 .cell.past{opacity:.45;cursor:default}
 .tag{display:inline-block;font-size:12px;padding:0 6px;border-radius:6px;background:var(--bg);color:var(--mut);width:max-content}
-.tag.ok{color:light-dark(#1d7a3a,#7fd69a)}
 .legend{font-size:13px;color:var(--mut);margin-top:10px}
 </style>
 <style>
@@ -106,7 +105,7 @@ table.board{width:100%;border-collapse:separate;border-spacing:4px;min-width:620
   <section aria-label="場地時刻板">
     <div class="chips" id="chips"></div>
     <div class="scroll"><table class="board" id="board"></table></div>
-    <div class="legend">虛線格＝可預訂（可一次點選多格）；色塊格＝已預訂，點一下可看詳情、標記已清理或取消。</div>
+    <div class="legend">虛線格＝可預訂（可一次點選多格）；色塊格＝已預訂，點一下可看詳情、修改或取消。</div>
   </section>
 
 <style>
@@ -218,7 +217,7 @@ function renderBoard(){
     for(const v of vs){
       const k=key(date,v.k,hr), b=bookings[k];
       if(b){
-        h+=`<td><button class="cell bk${openKey===k?' on':''}" data-k="${k}" style="--c:${v.c}"><span class="who">${esc(b.booker)}</span>${b.reason?`<span class="cl">用途：${esc(b.reason)}</span>`:''}<span class="tag${b.cleaned?' ok':''}">${b.cleaned?'✓ 已清理':'已預訂'}</span></button></td>`;
+        h+=`<td><button class="cell bk${openKey===k?' on':''}" data-k="${k}" style="--c:${v.c}"><span class="who">${esc(b.booker)}</span>${b.reason?`<span class="cl">用途：${esc(b.reason)}</span>`:''}<span class="tag">已預訂</span></button></td>`;
       }else if(isPast(hr)){
         h+=`<td><button class="cell free past" disabled style="--c:${v.c}" aria-label="${v.n} ${slot(hr)} 已過">—</button></td>`;
       }else{
@@ -240,15 +239,13 @@ function renderPanel(){
     p.innerHTML=`<h2>${esc(v?v.n:b.venue)}・${slot(b.hour)}</h2>
       <dl><dt>日期</dt><dd>${esc(b.date)}（${WD[parse(b.date).getDay()]}）</dd>
       <dt>預訂者</dt><dd>${esc(b.booker)}</dd>
-      ${b.reason?`<dt>用途</dt><dd>${esc(b.reason)}</dd>`:''}
-      <dt>清場狀態</dt><dd>${b.cleaned?'✓ 已清理':'未清理'}</dd></dl>
+      ${b.reason?`<dt>用途</dt><dd>${esc(b.reason)}</dd>`:''}</dl>
       ${canWrite?`<div class="lab">修改預訂者 <small>（可選多人）</small></div>${pickerHTML('ewho')}
       <div class="lab">修改備註／用途 <small>（可選多項）</small></div>${pickerHTML('ers')}
       <label for="eNote">其他補充</label><textarea class="f" id="eNote">${esc(editNote)}</textarea>`:(b.note?`<p class="hint" style="margin-top:10px">其他補充：${esc(b.note)}</p>`:'')}
-      ${pinRequired?`<label for="ePin">管理密碼 <small style="font-weight:400;color:var(--mut)">（修改、清場、取消都需要）</small></label><input class="f" id="ePin" type="password" autocomplete="off" value="${esc(pin)}">`:''}
+      ${pinRequired?`<label for="ePin">管理密碼 <small style="font-weight:400;color:var(--mut)">（修改、取消都需要）</small></label><input class="f" id="ePin" type="password" autocomplete="off" value="${esc(pin)}">`:''}
       <div class="btns">
         <button class="btn pri" id="bSave" ${canWrite?'':'disabled'}>儲存修改</button>
-        <button class="btn" id="bClean" ${canWrite?'':'disabled'}>${b.cleaned?'改回未清理':'標記已清理'}</button>
         <button class="btn dan" id="bDel" ${canWrite?'':'disabled'}>取消預訂</button>
         <button class="btn" id="bClose">關閉</button>
       </div>
@@ -366,7 +363,6 @@ document.addEventListener('click',ev=>{
       const W=[...picks.ewho],C=[...picks.ecl],RS=[...picks.ers];
       act('updateBooking',[ref,{bookers:W,managers:C,reasons:RS,note:editNote.trim()}],'✓ 已儲存');
     }break;
-    case'bClean':if(ref)act('setCleaned',[ref,!bookings[openKey].cleaned],'✓ 已更新清場狀態');break;
     case'bDel':confirmDel=true;renderPanel();break;
     case'bDelNo':confirmDel=false;renderPanel();break;
     case'bDelYes':if(ref){act('cancelBooking',[ref],'✓ 已取消預訂').then(ok=>{if(ok){openKey=null;confirmDel=false;render()}})}break;
