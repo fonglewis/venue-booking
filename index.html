@@ -48,7 +48,7 @@ button{cursor:pointer}
   <div>
     <h1>匠愛家園場地預訂系統</h1>
     <p class="addr">地址：高雄市岡山區大莊路350號</p>
-    <p>每日 08:00–20:00・每格一小時・點空格即可預訂</p>
+    <p>每日 08:00–22:00・每格一小時・可跨日一次預訂</p>
   </div>
   <div class="dnav">
     <button id="prev" aria-label="前一天">‹</button>
@@ -115,7 +115,7 @@ table.board{width:100%;border-collapse:separate;border-spacing:4px;min-width:620
 .panel h2{margin:0 0 10px;font-size:20px;line-height:1.2}
 .panel .hint{color:var(--mut);font-size:15px;margin:0}
 .picked{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0;list-style:none}
-.picked li{font-size:13px;padding:4px 8px;border-radius:8px;background:color-mix(in srgb,var(--c) 18%,var(--bg));border-left:4px solid var(--c);white-space:nowrap}
+.picked li{font-size:13px;padding:2px 2px 2px 8px;display:flex;align-items:center;gap:2px;border-radius:8px;background:color-mix(in srgb,var(--c) 18%,var(--bg));border-left:4px solid var(--c);white-space:nowrap}
 label,.lab{display:block;font-size:14px;font-weight:500;margin:12px 0 6px}
 .lab small{font-weight:400;color:var(--mut)}
 .pk{display:flex;flex-wrap:wrap;gap:6px}
@@ -123,6 +123,8 @@ label,.lab{display:block;font-size:14px;font-weight:500;margin:12px 0 6px}
 .pc:hover{border-color:var(--acc)}
 .pc[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .pc[aria-pressed=true]::before{content:"✓ "}
+.picked li.dh{background:none;border:0;font-weight:700;width:100%;padding:4px 0 0}
+.picked .rm{border:0;background:none;font-size:18px;line-height:1;min-width:32px;min-height:32px;color:var(--mut)}
 .pkadd{display:flex;gap:6px;margin-top:8px}.pkadd .f{flex:1}
 .quick{background:var(--soft);border-radius:12px;padding:10px 12px 12px;margin:0 0 14px}.quick .lab{margin-top:0}
 .qrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -152,7 +154,7 @@ const VENUES=[
   {k:'eggroll',n:'蛋捲工房',c:'#e0a516'},
   {k:'craft',n:'手作工房',c:'#ec6a2e'},
   {k:'church',n:'會堂',c:'#7b5cd6'}];
-const HOURS=[8,9,10,11,12,13,14,15,16,17,18,19];
+const HOURS=[8,9,10,11,12,13,14,15,16,17,18,19,20,21];
 const PEOPLE=['Lewis Fong','Waisa Cheung','Joyce','Natalie','孔牧師','敏琪師母','雅珍','士哲','智者','佳靜'];
 const splitNames=s=>String(s||'').split(/[、,，]/).map(x=>x.trim()).filter(Boolean);
 const REASONS=['蛋捲製作','冰棒製作','冰淇淋製作','雪Q餅製作','鵝油辣椒醬製作','黑糖磚製作','清潔液製作','同工會議','短宣隊'];
@@ -255,9 +257,11 @@ function renderPanel(){
     return;
   }
   if(sel.size){
-    const list=[...sel].sort().map(k=>{const[,vk,h]=k.split('_');const v=vOf(vk);return `<li style="--c:${v.c}">${v.n} ${slot(+h)}</li>`}).join('');
-    p.innerHTML=`<h2>預訂 ${sel.size} 個時段</h2>
-      <p class="hint" style="margin-bottom:8px">${esc(date)}（${WD[parse(date).getDay()]}）</p>
+    const days=[...new Set([...sel].map(k=>k.split('_')[0]))].sort();
+    const dl=d=>d.slice(5).replace('-','/')+'（'+WD[parse(d).getDay()].slice(1)+'）';
+    const list=days.map(d=>`<li class="dh">${dl(d)}</li>`+[...sel].filter(k=>k.startsWith(d+'_')).sort().map(k=>{const[,vk,h]=k.split('_');const v=vOf(vk);return `<li style="--c:${v.c}">${v.n} ${slot(+h)}<button type="button" class="rm" data-rm="${k}" aria-label="移除 ${dl(d)} ${v.n} ${slot(+h)}">×</button></li>`}).join('')).join('');
+    p.innerHTML=`<h2>預訂 ${sel.size} 個時段${days.length>1?`（${days.length} 天）`:''}</h2>
+      <p class="hint" style="margin-bottom:8px">要再加另一天：在上方換日期，繼續點空格，已選的時段會保留。</p>
       <ul class="picked">${list}</ul>
       ${quickHTML()}
       <form id="fBook">
@@ -309,7 +313,7 @@ async function load(quiet){
     quiet?renderBoard():render();
   }catch(e){if(id===reqId)note('讀取預訂資料失敗：'+errMsg(e),true)}
 }
-function setDate(d){date=d;$('date').value=d;sel.clear();openKey=null;confirmDel=false;flash='';bookings={};lastJson='';render();load()}
+function setDate(d){date=d;$('date').value=d;openKey=null;confirmDel=false;flash='';bookings={};lastJson='';render();load()}
 
 async function book(e){
   e.preventDefault();
@@ -337,6 +341,7 @@ document.addEventListener('click',ev=>{
     i>=0?a.splice(i,1):a.push(n);t.setAttribute('aria-pressed',String(i<0));return;
   }
   if(t.dataset.pkadd){addCustom(t.dataset.pkadd);return}
+  if(t.dataset.rm){sel.delete(t.dataset.rm);flash='';render();return}
   if(t.dataset.f){filter=t.dataset.f;try{localStorage.setItem('vb-filter',filter)}catch(e){}render();return}
   if(t.dataset.k){
     const k=t.dataset.k;flash='';confirmDel=false;
