@@ -218,7 +218,7 @@ function renderBoard(){
     for(const v of vs){
       const k=key(date,v.k,hr), b=bookings[k];
       if(b){
-        h+=`<td><button class="cell bk${openKey===k?' on':''}" data-k="${k}" style="--c:${v.c}"><span class="who">${esc(b.booker)}</span>${b.reason?`<span class="cl">用途：${esc(b.reason)}</span>`:''}<span class="tag${b.cleaned?' ok':''}">${b.cleaned?'✓ 已清理':'未清理'}</span></button></td>`;
+        h+=`<td><button class="cell bk${openKey===k?' on':''}" data-k="${k}" style="--c:${v.c}"><span class="who">${esc(b.booker)}</span>${b.reason?`<span class="cl">用途：${esc(b.reason)}</span>`:''}<span class="tag${b.cleaned?' ok':''}">${b.cleaned?'✓ 已清理':'已預訂'}</span></button></td>`;
       }else if(isPast(hr)){
         h+=`<td><button class="cell free past" disabled style="--c:${v.c}" aria-label="${v.n} ${slot(hr)} 已過">—</button></td>`;
       }else{
